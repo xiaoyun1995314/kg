@@ -128,7 +128,7 @@ final class AudioEngineManager: ObservableObject {
         try session.setCategory(
             .playAndRecord,
             mode: .default,
-            options: [.allowBluetoothHFP, .allowBluetoothA2DP, .defaultToSpeaker]
+            options: [.allowBluetooth, .allowBluetoothA2DP, .defaultToSpeaker]
         )
         try session.setActive(true)
         updateRouteDescription()
@@ -290,7 +290,7 @@ final class AudioEngineManager: ObservableObject {
             }
 
             do {
-                try self.audioFile?.write(buffer)
+                try self.audioFile?.write(from: buffer)
             } catch {
                 DispatchQueue.main.async {
                     self.statusText = "写入录音失败：\(error.localizedDescription)"
