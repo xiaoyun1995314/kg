@@ -11,8 +11,6 @@ struct ContentView: View {
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-
-                    // 伴奏选择
                     GroupBox("伴奏") {
                         VStack(alignment: .leading, spacing: 10) {
                             Button {
@@ -22,16 +20,45 @@ struct ContentView: View {
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.bordered)
+                            .disabled(engine.isKaraokeRunning)
 
-                            Text(engine.accompanimentName ?? "未选择（将只录制人声）")
+                            Text(engine.accompanimentName ?? "未选择伴奏")
                                 .font(.footnote)
                                 .foregroundColor(.secondary)
                         }
                     }
 
-                    // 录音控制
-                    GroupBox("录音") {
+                    GroupBox("实时 K 歌") {
                         VStack(spacing: 12) {
+                            Button {
+                                if engine.isKaraokeRunning {
+                                    engine.stopKaraoke()
+                                } else {
+                                    engine.startKaraoke()
+                                }
+                            } label: {
+                                Label(
+                                    engine.isKaraokeRunning ? "结束 K 歌" : "开始 K 歌",
+                                    systemImage: engine.isKaraokeRunning ? "stop.fill" : "mic.fill"
+                                )
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(engine.isKaraokeRunning ? .red : .accentColor)
+
+                            Text(engine.statusText)
+                                .font(.footnote)
+                                .foregroundColor(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+
+                            Text("开始后，麦克风人声与伴奏会实时混合并输出到当前音频设备。连接蓝牙音响后可通过下方按钮切换路由。")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+
+                    GroupBox("可选录音") {
+                        VStack(spacing: 10) {
                             Button {
                                 if engine.isRecording {
                                     engine.stopRecording()
@@ -40,55 +67,46 @@ struct ContentView: View {
                                 }
                             } label: {
                                 Label(
-                                    engine.isRecording ? "停止并保存" : "开始演唱录音",
-                                    systemImage: engine.isRecording ? "stop.fill" : "mic.fill"
+                                    engine.isRecording ? "停止录音并保存" : "开始录音",
+                                    systemImage: engine.isRecording ? "stop.circle.fill" : "record.circle"
                                 )
                                 .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(engine.isRecording ? .red : .accentColor)
-
-                            Text(engine.statusText)
-                                .font(.footnote)
+                            .buttonStyle(.bordered)
+                            .disabled(!engine.isKaraokeRunning)
+                            Text("录音可随时单独开始或停止，不会中断 K 歌。")
+                                .font(.caption)
                                 .foregroundColor(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
 
-                    // 音量与效果
                     GroupBox("音量 / 效果") {
                         VStack(spacing: 14) {
                             sliderRow("人声音量", value: $engine.micVolume, range: 0...2)
                             sliderRow("伴奏音量", value: $engine.accompVolume, range: 0...2)
                             sliderRow("混响强度", value: $engine.reverbWet, range: 0...1)
                             sliderRow("变调（半音）", value: $engine.pitchSemitones, range: -12...12)
-
-                            Toggle("实时监听（建议戴耳机，避免啸叫）", isOn: $engine.monitorEnabled)
                         }
                     }
 
-                    // 蓝牙与路由
-                    GroupBox("蓝牙 / 音频路由") {
+                    GroupBox("蓝牙音响 / 音频路由") {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(engine.routeDescription)
                                 .font(.footnote)
                                 .foregroundColor(.secondary)
 
                             HStack(spacing: 12) {
-                                Button("切换扬声器") {
-                                    engine.routeToSpeaker()
-                                }
-                                .buttonStyle(.bordered)
-
-                                Button("尝试蓝牙路由") {
-                                    engine.routeToBluetooth()
-                                }
-                                .buttonStyle(.bordered)
+                                Button("切换扬声器") { engine.routeToSpeaker() }
+                                    .buttonStyle(.bordered)
+                                Button("使用蓝牙音响") { engine.routeToBluetooth() }
+                                    .buttonStyle(.bordered)
                             }
+                            Text("请先在 iPhone「设置 - 蓝牙」中连接音响，再点击「使用蓝牙音响」。蓝牙播放可能有可感知延迟；建议实际试听确认同步效果。")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
                         }
                     }
 
-                    // 导出
                     if engine.savedURL != nil {
                         Button {
                             showShare = true
@@ -98,14 +116,10 @@ struct ContentView: View {
                         }
                         .buttonStyle(.bordered)
                     }
-
-                    Text("提示：录音文件保存在 App 文档目录，可通过「分享」导出到文件或其他 App。")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
                 }
                 .padding()
             }
-            .navigationTitle("最小 K 歌 Demo")
+            .navigationTitle("实时 K 歌")
         }
         .fileImporter(
             isPresented: $showPicker,
@@ -150,7 +164,7 @@ struct ContentView: View {
     }
 }
 
-/// 系统分享面板（兼容 iOS 15，无需 iOS 16 的 ShareLink）。
+/// 系统分享面板（兼容 iOS 15）。
 struct ShareSheet: UIViewControllerRepresentable {
     let url: URL
 
