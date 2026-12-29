@@ -21,7 +21,7 @@ jobs:
           set -o pipefail
           xcodebuild \
             -project KaraokeDemo.xcodeproj \
-            -target KaraokeDemo \
+            -scheme KaraokeDemo \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
