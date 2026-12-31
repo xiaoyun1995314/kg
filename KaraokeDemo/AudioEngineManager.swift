@@ -104,7 +104,7 @@ final class AudioEngineManager: ObservableObject {
         try session.setCategory(
             .playAndRecord,
             mode: .default,
-            options: [.allowBluetooth, .allowBluetoothA2DP, .defaultToSpeaker]
+            options: [.allowBluetooth, .allowBluetoothA2DP, .defaultToSpeaker, .mixWithOthers]
         )
         try session.setActive(true)
         updateRouteDescription()
